@@ -1,0 +1,63 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local event = Instance.new("RemoteEvent")
+event.Name = "FruitEvent"
+event.Parent = ReplicatedStorage
+
+-- Fruit settings
+local fruits = {
+    {
+        Name = "Dragon Fruit",
+        LocationName = "Jungle",
+        Position = Vector3.new(0,10,0)
+    },
+    {
+        Name = "Light Fruit",
+        LocationName = "Desert",
+        Position = Vector3.new(50,10,50)
+    }
+}
+
+local activeFruits = {}
+
+-- Spawn function
+local function spawnFruit(fruitData)
+    local part = Instance.new("Part")
+    part.Size = Vector3.new(2,2,2)
+    part.Anchored = true
+    part.Name = fruitData.Name
+    part.Position = fruitData.Position
+    part.BrickColor = BrickColor.Random()
+    part.Parent = workspace
+
+    activeFruits[part] = fruitData
+
+    -- Notify all players
+    event:FireAllClients("Spawn", fruitData)
+
+    -- Pickup system
+    part.Touched:Connect(function(hit)
+        local player = game.Players:GetPlayerFromCharacter(hit.Parent)
+        if player then
+            event:FireClient(player, "Picked", fruitData.Name)
+            part:Destroy()
+            activeFruits[part] = nil
+        end
+    end)
+
+    -- Auto despawn
+    task.delay(20, function()
+        if part and part.Parent then
+            part:Destroy()
+            event:FireAllClients("Despawn", fruitData)
+        end
+    end)
+end
+
+-- Loop spawn
+while true do
+    task.wait(15)
+
+    local fruit = fruits[math.random(1,#fruits)]
+    spawnFruit(fruit)
+end
